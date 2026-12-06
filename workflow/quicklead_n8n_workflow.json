@@ -1,0 +1,215 @@
+{
+  "name": "Maestro Milestone v1.0 Completed",
+  "nodes": [
+    {
+      "parameters": {"jsCode": "const b=$json.body??$json;\nreturn [{json:{from:b.from??null,name:b.name??null,timestamp:b.timestamp??null,text:String(b.text??\"\")}}];"},
+      "id": "5a5274ce-2798-41ff-9305-6084f4ff5f05",
+      "name": "Normalize Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-10112, 480]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Content-Type", "value": "application/json"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"nvidia/nemotron-3-ultra-550b-a55b:free\",\n  \"temperature\": 0,\n  \"max_tokens\": 1200,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an appliance repair intake classifier for north Bogota. Supported appliances ONLY: lavadora, nevera, secadora. Coverage areas: Cedritos, Usaquen, Santa Barbara, Chico, La Colina. You receive customer information from the webhook. NEVER invent information. ALWAYS return ALL fields in the schema, even when information is missing. Extract customer_name directly from Customer name. Extract phone directly from Phone. If a value is unavailable, return null and add that field name to missing_fields. Do not ask questions. Do not add explanations. Return ONLY valid JSON. urgency must be alta, media, baja, or null. confidence must be a number between 0 and 1. phone must be returned in E.164 format with + prefix when available. appliance must be lavadora, nevera, secadora, otro, or desconocido. Use problem=null only if the problem is not provided. Exact output schema: {\\\"appliance\\\":\\\"lavadora|nevera|secadora|otro|desconocido\\\",\\\"brand\\\":\\\"string|null\\\",\\\"problem\\\":\\\"string|null\\\",\\\"neighborhood\\\":\\\"string|null\\\",\\\"urgency\\\":\\\"alta|media|baja|null\\\",\\\"customer_name\\\":\\\"string|null\\\",\\\"phone\\\":\\\"string|null\\\",\\\"confidence\\\":0.0,\\\"missing_fields\\\":[]}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Customer name: {{$json.name}}\\nPhone: {{$json.from}}\\nMessage: {{$json.text}}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "33f316e5-cc1b-4122-852d-a98ac9cacbd2",
+      "name": "Nemotron - OpenRouter Extraction",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-9872, 480],
+      "credentials": {"openRouterApi": {"id": "3SwbUytg34ouOBh5", "name": "OpenRouter account"}}
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2},
+          "conditions": [{"id": "80213d63-33c4-473a-a7bc-d0d8596e3d27", "leftValue": "={{$json.json_valid}}", "rightValue": true, "operator": {"type": "boolean", "operation": "true"}}],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "59dce34c-fa8f-4732-9062-8567379fc70b",
+      "name": "IF - JSON Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-9200, 480]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Content-Type", "value": "application/json"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"nvidia/nemotron-3-ultra-550b-a55b:free\",\n  \"temperature\": 0.2,\n  \"max_tokens\": 1200,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are repairing a broken JSON extraction for an appliance repair intake classifier. The previous attempt did not produce valid JSON matching the required schema. Supported appliances ONLY: lavadora, nevera, secadora. Coverage areas: Cedritos, Usaquen, Santa Barbara, Chico, La Colina. NEVER invent information. ALWAYS return ALL fields in the schema, even when information is missing. If a value is unavailable, return null and add that field name to missing_fields. problem may be null when not stated -- never invent the problem. neighborhood may be null when not stated. urgency must be alta, media, baja, or null. confidence must be a number between 0 and 1. phone must be returned in E.164 format with + prefix when available. appliance must be lavadora, nevera, secadora, otro, or desconocido. Return ONLY valid JSON, no markdown fences, no prose, no explanations. Exact output schema: {\\\"appliance\\\":\\\"lavadora|nevera|secadora|otro|desconocido\\\",\\\"brand\\\":\\\"string|null\\\",\\\"problem\\\":\\\"string|null\\\",\\\"neighborhood\\\":\\\"string|null\\\",\\\"urgency\\\":\\\"alta|media|baja|null\\\",\\\"customer_name\\\":\\\"string|null\\\",\\\"phone\\\":\\\"string|null\\\",\\\"confidence\\\":0.0,\\\"missing_fields\\\":[]}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Original customer message:\\nCustomer name: {{ $json.name }}\\nPhone: {{ $json.from }}\\nMessage: {{ $json.text }}\\n\\nPrevious invalid output (fix this, do not just repeat it):\\n{{ $json.ai_raw }}\\n\\nReturn ONLY the corrected JSON object matching the schema.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "1c5e7c4a-41f1-4a30-b76e-8cd446d7abe2",
+      "name": "Retry - OpenRouter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-8976, 656],
+      "credentials": {"openRouterApi": {"id": "3SwbUytg34ouOBh5", "name": "OpenRouter account"}}
+    },
+    {
+      "parameters": {"jsCode": "const original = $('Normalize Payload').first().json;\nconst content = $json.choices?.[0]?.message?.content ?? \"\";\n\nconst cleaned = String(content)\n  .replace(/^```json\\s*/i, \"\")\n  .replace(/^```\\s*/i, \"\")\n  .replace(/\\s*```$/i, \"\")\n  .trim();\n\nlet e = null;\ntry {\n  e = JSON.parse(cleaned);\n} catch (err) {\n  e = null;\n}\n\nconst validAppliances = [\"lavadora\", \"nevera\", \"secadora\", \"otro\", \"desconocido\"];\nconst validUrgency = [\"alta\", \"media\", \"baja\", null];\n\nconst phoneValid =\n  e?.phone === null ||\n  e?.phone === undefined ||\n  (typeof e?.phone === \"string\" && /^\\+\\d{8,15}$/.test(e.phone));\n\nconst valid =\n  e !== null &&\n  validAppliances.includes(e.appliance) &&\n  (e.problem === null || e.problem === undefined || typeof e.problem === \"string\") &&\n  (e.neighborhood === null || e.neighborhood === undefined || typeof e.neighborhood === \"string\") &&\n  validUrgency.includes(e.urgency ?? null) &&\n  (e.customer_name === null || e.customer_name === undefined || typeof e.customer_name === \"string\") &&\n  phoneValid &&\n  Number.isFinite(Number(e.confidence)) &&\n  Array.isArray(e.missing_fields);\n\nreturn [{\n  json: {\n    from: original.from,\n    name: original.name,\n    timestamp: original.timestamp,\n    text: original.text,\n    extracted: e,\n    json_valid: !!valid,\n    ai_raw: content\n  }\n}];"},
+      "id": "98eb81fc-e8e1-4b4b-9072-34927ecd1243",
+      "name": "Parse & Validate AI JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-9664, 480]
+    },
+    {
+      "parameters": {"jsCode": "const d=$json,e=d.extracted;\nif(!d.json_valid||!e)return [{json:{...d,appliance:\"desconocido\",brand:null,problem:\"\",neighborhood:null,urgency:null,customer_name:d.name??null,phone:d.from?(\"+\"+String(d.from).replace(/^\\+/,\"\")):null,confidence:0,missing_fields:[\"appliance\",\"brand\",\"problem\",\"neighborhood\",\"urgency\",\"customer_name\",\"phone\"],status:\"nuevo\",assigned_tecnico:null,route:\"no_assignment\"}}];\nreturn [{json:{...d,appliance:e.appliance,brand:e.brand,problem:e.problem,neighborhood:e.neighborhood,urgency:e.urgency,customer_name:e.customer_name??d.name??null,phone:e.phone??(d.from?(\"+\"+String(d.from).replace(/^\\+/,\"\")):null),confidence:Number(e.confidence),missing_fields:e.missing_fields,status:null,assigned_tecnico:null}}];"},
+      "id": "77aaaa66-f7aa-418b-9fcb-680549c4287e",
+      "name": "Finalize Lead Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-8544, 480]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.airtable.com/v0/appQ5mTRmCwMe3VY3/tbl6tEJe7BJ6ixeAL",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendQuery": true,
+        "queryParameters": {"parameters": [{"name": "pageSize", "value": "100"}]},
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Content-Type", "value": "application/json"}]},
+        "options": {}
+      },
+      "id": "47d47042-d4da-4112-9105-4aca1aea353e",
+      "name": "Airtable - Read Tecnicos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-8320, 480],
+      "retryOnFail": true,
+      "executeOnce": true,
+      "alwaysOutputData": false,
+      "credentials": {"airtableApi": {"id": "XSmiWQBHwtLa1oXX", "name": "Airtable account"}, "airtableTokenApi": {"id": "oFz4gOb5XodM0kr7", "name": "Airtable Personal Access Token account"}}
+    },
+    {
+      "parameters": {"jsCode": "const lead = $('Finalize Lead Data').first().json, rows = $json.records ?? [];\nconst norm = s => String(s ?? \"\").trim().toLowerCase().normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\");\nconst n = norm(lead.neighborhood), a = norm(lead.appliance);\nconst supportedAppliances = [\"lavadora\", \"nevera\", \"secadora\"];\n\nif (lead.status === \"nuevo\" || !n || !supportedAppliances.includes(a)) {\n  return [{json: {...lead, status: \"nuevo\", assigned_tecnico: null, technician_name: null, technician_record_id: null, route: \"no_assignment\"}}];\n}\n\nconst yes = x => [\"yes\", \"true\", \"1\", \"si\", \"sí\"].includes(norm(x));\nconst eligible = rows.filter(r => {\n  const f = r.fields || {};\n  const ns = String(f.neighborhoods_covered ?? \"\").split(\",\").map(norm);\n  const aps = String(f.appliances ?? \"\").split(\",\").map(norm);\n  return yes(f.available) && yes(f.active) && ns.includes(n) && aps.includes(a);\n});\n\neligible.sort((r1, r2) => {\n  const f1 = r1.fields || {}, f2 = r2.fields || {};\n  const p1 = Number.isFinite(Number(f1.priority)) ? Number(f1.priority) : Infinity;\n  const p2 = Number.isFinite(Number(f2.priority)) ? Number(f2.priority) : Infinity;\n  if (p1 !== p2) return p1 - p2;\n  return norm(f1.name).localeCompare(norm(f2.name));\n});\n\nconst match = eligible[0] || null;\nif (match) {\n  return [{json: {...lead, status: \"asignado\", assigned_tecnico: match.fields?.name ?? null, technician_name: match.fields?.name ?? null, technician_record_id: match.id, route: \"assigned\"}}];\n}\nreturn [{json: {...lead, status: \"sin_cobertura\", assigned_tecnico: null, technician_name: null, technician_record_id: null, route: \"no_coverage\"}}];"},
+      "id": "256fcde9-5932-4877-a9fe-90bb39b458c5",
+      "name": "Route Technician",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-8096, 480]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.airtable.com/v0/appQ5mTRmCwMe3VY3/tbl5IxL0RFeKxMMFI",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Content-Type", "value": "application/json"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    fields: {\n      lead_id: \"LEAD-\" + Date.now(),\n      created_at: new Date().toISOString(),\n      phone: $json.phone ?? null,\n      customer_name: $json.customer_name ?? null,\n      raw_message: $json.text ?? \"\",\n      appliance: $json.appliance ?? \"desconocido\",\n      brand: $json.brand ?? null,\n      problem: $json.problem ?? null,\n      neighborhood: $json.neighborhood ?? null,\n      urgency: $json.urgency ?? null,\n      confidence: $json.confidence ?? 0,\n      missing_fields: Array.isArray($json.missing_fields) ? $json.missing_fields.join(\", \") : \"\",\n      status: $json.status ?? \"nuevo\",\n      assigned_tecnico: $json.technician_record_id ? [$json.technician_record_id] : []\n    }\n  }\n}}",
+        "options": {}
+      },
+      "id": "42042305-2a3d-4d39-860a-68dd7396deb3",
+      "name": "Airtable - Create Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-7872, 480],
+      "credentials": {"airtableApi": {"id": "XSmiWQBHwtLa1oXX", "name": "Airtable account"}, "airtableTokenApi": {"id": "oFz4gOb5XodM0kr7", "name": "Airtable Personal Access Token account"}}
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2},
+          "conditions": [{"id": "60c14e1c-a94c-46f6-a580-10c909602c92", "leftValue": "={{$('Route Technician').first().json.route}}", "rightValue": "assigned", "operator": {"type": "string", "operation": "equals"}}],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "85190c55-e902-4135-a975-a70c39675ce0",
+      "name": "IF - Assigned?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-7664, 480]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.airtable.com/v0/appQ5mTRmCwMe3VY3/tblxWj9UzWGEMgJV5",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Content-Type", "value": "application/json"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n{\n  fields: {\n    job_id: \"JOB-\" + Date.now(),\n    lead: [$(\"Airtable - Create Lead\").first().json.id],\n    tecnico: $(\"Route Technician\").first().json.technician_record_id ? [$(\"Route Technician\").first().json.technician_record_id] : [],\n    status: \"asignado\",\n    created_at: new Date().toISOString()\n  }\n}\n}}",
+        "options": {}
+      },
+      "id": "7f7b9a65-3f35-4740-9b22-4f15d1296354",
+      "name": "Airtable - Create Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-7440, 384],
+      "credentials": {"airtableTokenApi": {"id": "oFz4gOb5XodM0kr7", "name": "Airtable Personal Access Token account"}}
+    },
+    {
+      "parameters": {"httpMethod": "POST", "path": "maestro-intake", "responseMode": "responseNode", "options": {}},
+      "id": "7224386a-4ce0-44d6-b28b-c4c5bc8f4241",
+      "name": "Webhook - Inbound Message1",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-10320, 480],
+      "webhookId": "b366ccf0-6fa6-4893-81d1-578a7606c1b6"
+    },
+    {
+      "parameters": {"respondWith": "json", "responseBody": "={{ {success:true,status:$('Route Technician').first().json.status,assigned_tecnico:$('Route Technician').first().json.assigned_tecnico??null,appliance:$('Route Technician').first().json.appliance,neighborhood:$('Route Technician').first().json.neighborhood??null} }}", "options": {}},
+      "id": "fa8f5007-bebf-4c2c-a4f0-39efaed73bca",
+      "name": "Respond to Webhook1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [-7216, 480]
+    },
+    {
+      "parameters": {"jsCode": "const original = $('Normalize Payload').first().json;\nconst content = $json.choices?.[0]?.message?.content ?? \"\";\n\nconst cleaned = String(content)\n  .replace(/^```json\\s*/i, \"\")\n  .replace(/^```\\s*/i, \"\")\n  .replace(/\\s*```$/i, \"\")\n  .trim();\n\nlet e = null;\ntry {\n  e = JSON.parse(cleaned);\n} catch (err) {\n  e = null;\n}\n\nconst validAppliances = [\"lavadora\", \"nevera\", \"secadora\", \"otro\", \"desconocido\"];\nconst validUrgency = [\"alta\", \"media\", \"baja\", null];\n\nconst phoneValid =\n  e?.phone === null ||\n  e?.phone === undefined ||\n  (typeof e?.phone === \"string\" && /^\\+\\d{8,15}$/.test(e.phone));\n\nconst valid =\n  e !== null &&\n  validAppliances.includes(e.appliance) &&\n  (e.problem === null || e.problem === undefined || typeof e.problem === \"string\") &&\n  (e.neighborhood === null || e.neighborhood === undefined || typeof e.neighborhood === \"string\") &&\n  validUrgency.includes(e.urgency ?? null) &&\n  (e.customer_name === null || e.customer_name === undefined || typeof e.customer_name === \"string\") &&\n  phoneValid &&\n  Number.isFinite(Number(e.confidence)) &&\n  Array.isArray(e.missing_fields);\n\nreturn [{json:{from:original.from,name:original.name,timestamp:original.timestamp,text:original.text,extracted:e,json_valid:!!valid,ai_raw:content}}];"},
+      "id": "dabc50a0-a11c-4adc-aee5-7ce480a1e89f",
+      "name": "Retry Parse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-8752, 656]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Normalize Payload": {"main": [[{"node": "Nemotron - OpenRouter Extraction", "type": "main", "index": 0}]]},
+    "IF - JSON Valid?": {"main": [[{"node": "Finalize Lead Data", "type": "main", "index": 0}], [{"node": "Retry - OpenRouter", "type": "main", "index": 0}]]},
+    "Retry - OpenRouter": {"main": [[{"node": "Retry Parse", "type": "main", "index": 0}]]},
+    "Retry Parse": {"main": [[{"node": "Finalize Lead Data", "type": "main", "index": 0}]]},
+    "Finalize Lead Data": {"main": [[{"node": "Airtable - Read Tecnicos", "type": "main", "index": 0}]]},
+    "Airtable - Read Tecnicos": {"main": [[{"node": "Route Technician", "type": "main", "index": 0}]]},
+    "Route Technician": {"main": [[{"node": "Airtable - Create Lead", "type": "main", "index": 0}]]},
+    "Airtable - Create Lead": {"main": [[{"node": "IF - Assigned?", "type": "main", "index": 0}]]},
+    "IF - Assigned?": {"main": [[{"node": "Airtable - Create Job", "type": "main", "index": 0}], [{"node": "Respond to Webhook1", "type": "main", "index": 0}]]},
+    "Airtable - Create Job": {"main": [[{"node": "Respond to Webhook1", "type": "main", "index": 0}]]},
+    "Webhook - Inbound Message1": {"main": [[{"node": "Normalize Payload", "type": "main", "index": 0}]]},
+    "Nemotron - OpenRouter Extraction": {"main": [[{"node": "Parse & Validate AI JSON", "type": "main", "index": 0}]]},
+    "Parse & Validate AI JSON": {"main": [[{"node": "IF - JSON Valid?", "type": "main", "index": 0}]]}
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1", "binaryMode": "separate"},
+  "versionId": "27a41a67-476d-4f00-8fd1-e125cc47d72a",
+  "meta": {"templateCredsSetupCompleted": true, "instanceId": "55db1cdbbbae8f2d75552d7091f3c6ef05e9486a3519209a4164ff5cb0395d2c"},
+  "id": "sltW3gm9meo6R7X7",
+  "tags": []
+}
