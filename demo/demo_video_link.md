@@ -1,4 +1,3 @@
 # Demo video
 
-The demo-video URL was not included with the supplied project files. Add an
-approved, shareable video URL here when it is available.
+[Watch the Quicklead AI Service Automation demo](https://drive.google.com/file/d/14YdnHmLrv2CYhKJ3K0zIJsR36eGDrEmd/view?usp=sharing)

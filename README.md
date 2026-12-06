@@ -12,7 +12,7 @@ Supported appliance values are `lavadora`, `nevera`, and `secadora`; supported n
 
 - [`workflow/quicklead_n8n_workflow.json`](workflow/quicklead_n8n_workflow.json) — n8n workflow export.
 - [`documentation/Maestro_Milestone_1_Report.pdf`](documentation/Maestro_Milestone_1_Report.pdf) — milestone report.
-- [`demo/demo_video_link.md`](demo/demo_video_link.md) — location for an approved demo-video URL; no URL was supplied.
+- [`demo/demo_video_link.md`](demo/demo_video_link.md) — demo video.
 - `screenshots/` — existing execution and Airtable evidence screenshots.
 
 The requested additional screenshots (`workflow_overview.png`, `execution_result.png`, and `airtable_output.png`) were not included with the workflow attachment; the existing screenshots have been retained as supplied.
