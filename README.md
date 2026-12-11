@@ -25,6 +25,3 @@ The requested additional screenshots (`workflow_overview.png`, `execution_result
 
 The export references environment-specific credential and Airtable resource identifiers. It contains no credential secret values; configure credentials securely in n8n and do not commit secrets or real customer data. Review all resources and test behavior before activating the workflow.
 
-## Privacy
-
-This repository is private. Keep it private unless you have approval to publish its report, workflow details, and screenshots. Sanitize customer data and client-identifying information before sharing.
